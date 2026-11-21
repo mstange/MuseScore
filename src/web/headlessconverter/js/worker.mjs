@@ -88,20 +88,25 @@ function withString(m, s, f) {
     }
 }
 
-function load(m, { format, data, name = "" }) {
+function load(m, { format, data, name = "", style }) {
     return withString(m, format, formatPtr =>
         withString(m, name, namePtr =>
             withBytes(m, data, (dataPtr, dataSize) =>
-                takeResult(m, m._mshc_load(formatPtr, dataPtr, dataSize, namePtr)).scorePtr)));
+                withBytes(m, style, (stylePtr, styleSize) =>
+                    takeResult(m, m._mshc_load(formatPtr, dataPtr, dataSize, namePtr, stylePtr, styleSize)).scorePtr))));
 }
 
-const PAGED_FORMATS = new Set(["svg"]);
+const PAGED_FORMATS = new Set(["svg", "png"]);
 
-function exportOne(m, score, format, page) {
+function exportOne(m, score, format, page, options) {
     switch (format) {
     case "mscz": return m._mshc_save_mscz(score);
     case "mid": return m._mshc_save_midi(score);
+    case "musicxml": return m._mshc_save_musicxml(score);
+    case "mpos": return m._mshc_save_positions(score, 0);
+    case "spos": return m._mshc_save_positions(score, 1);
     case "svg": return m._mshc_save_svg(score, page);
+    case "png": return m._mshc_save_png(score, page, options.dpi ?? 0);
     }
     throw new ConversionError(-1, `unknown output format "${format}"`);
 }
@@ -113,10 +118,10 @@ function convert(m, { input, outputs }) {
         const results = outputs.map(output => {
             const { format } = output;
             if (!PAGED_FORMATS.has(format)) {
-                return takeResult(m, exportOne(m, score, format, 0)).data;
+                return takeResult(m, exportOne(m, score, format, 0, output)).data;
             }
             const pages = output.pages ?? Array.from({ length: pageCount }, (_, i) => i);
-            return pages.map(page => takeResult(m, exportOne(m, score, format, page)).data);
+            return pages.map(page => takeResult(m, exportOne(m, score, format, page, output)).data);
         });
         return { pageCount, outputs: results };
     } finally {

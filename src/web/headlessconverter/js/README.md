@@ -1,10 +1,11 @@
 # headless-converter
 
 MuseScore Studio's file import, engraving and export, compiled to WebAssembly.
-You hand it a MusicXML or MuseScore file and get back SVG pages, MIDI or a
-`.mscz` file: the same files `mscore -o` would write on the command line. The
-difference is that it runs inside a browser tab or a Node.js process, so
-there's nothing to install and no server involved.
+You hand it a MusicXML or MuseScore file and get back SVG or PNG pages, MIDI,
+MusicXML, a `.mscz` file, or measure and segment positions: the same files
+`mscore -o` would write on the command line. The difference is that it runs
+inside a browser tab or a Node.js process, so there's nothing to install and
+no server involved.
 
 ## Why this exists
 
@@ -101,15 +102,19 @@ loading the module again each time.
     format,           // "mscz", "musicxml", "xml" or "mxl"
     data,             // Uint8Array: the file's contents
     name,             // optional: the score's name (a file name without suffix)
+    style,            // optional: Uint8Array with a .mss style file, applied as `mscore -S` does
   },
   outputs: [          // what to produce, in this order
-    { format },       // "mscz" or "mid"
+    { format },       // "mscz", "mid", "musicxml", "mpos" or "spos"
     { format: "svg", pages },
+    { format: "png", pages, dpi },
   ],
 }
 ```
 
 - `pages`: 0-based page indexes. If you leave it out, you get all pages.
+- `dpi`: the PNG resolution, as `mscore -r` sets it. If you leave it out,
+  MuseScore's default resolution is used.
 
 ### Responses
 
@@ -120,9 +125,9 @@ On success:
 ```
 
 `outputs[i]` is the result of the request's `outputs[i]`: a `Uint8Array`, or
-for `svg` an array with one `Uint8Array` per requested page. The buffers are
-transferred, not copied. SVG is UTF-8 text; decode it with `TextDecoder` if you
-need a string.
+for `svg` and `png` an array with one `Uint8Array` per requested page. The
+buffers are transferred, not copied. Text formats such as SVG and MusicXML
+are UTF-8; decode them with `TextDecoder` if you need a string.
 
 On failure:
 

@@ -33,6 +33,9 @@ add_executable(headlessconverter
     headlessconverter.cpp
     headlessconverter.h
     headlessconverterapi.cpp
+
+    # The notation module's .mpos/.spos writer; the converter has no notation module
+    ${PROJECT_SOURCE_DIR}/src/notation/internal/positionswriter.cpp
 )
 
 set_target_properties(headlessconverter PROPERTIES OUTPUT_NAME headless-converter SUFFIX ".mjs")
@@ -74,6 +77,9 @@ set(HEADLESSCONVERTER_EXPORTED_FUNCTIONS
     _mshc_save_mscz
     _mshc_save_midi
     _mshc_save_svg
+    _mshc_save_png
+    _mshc_save_musicxml
+    _mshc_save_positions
     _mshc_result_free
 )
 list(JOIN HEADLESSCONVERTER_EXPORTED_FUNCTIONS "," HEADLESSCONVERTER_EXPORTED_FUNCTIONS)

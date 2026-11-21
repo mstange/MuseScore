@@ -44,12 +44,17 @@
 #include "engraving/rw/inoutdata.h"
 
 #include "importexport/imagesexport/imagesexportmodule.h"
+#include "importexport/imagesexport/iimagesexportconfiguration.h"
+#include "importexport/imagesexport/internal/pngwriter.h"
 #include "importexport/imagesexport/internal/svgwriter.h"
 #include "importexport/midi/imidiconfiguration.h"
 #include "importexport/midi/internal/midiexport/exportmidi.h"
 #include "importexport/midi/midimodule.h"
+#include "importexport/musicxml/internal/export/exportmusicxml.h"
 #include "importexport/musicxml/internal/import/importmusicxml.h"
 #include "importexport/musicxml/musicxmlmodule.h"
+
+#include "notation/internal/positionswriter.h"
 
 #include "log.h"
 
@@ -158,7 +163,19 @@ Ret HeadlessConverter::init()
     return make_ok();
 }
 
-RetVal<ConverterScore*> HeadlessConverter::load(const std::string& format, const ByteArray& data, const String& name)
+//! As NotationProject::doLoad and doImport with OpenParams::stylePath
+static void loadStyle(MasterScore* score, const ByteArray& style)
+{
+    if (style.empty()) {
+        return;
+    }
+    ByteArray styleCopy = style;
+    io::Buffer buffer(&styleCopy);
+    score->loadStyle(buffer);
+}
+
+RetVal<ConverterScore*> HeadlessConverter::load(const std::string& format, const ByteArray& data, const String& name,
+                                           const ByteArray& style)
 {
     IF_ASSERT_FAILED(m_inited) {
         return RetVal<ConverterScore*>::make_ret(Ret::Code::InternalError, "not initialized");
@@ -171,9 +188,9 @@ RetVal<ConverterScore*> HeadlessConverter::load(const std::string& format, const
 
     Ret ret;
     if (format == MSCZ) {
-        ret = loadMscz(*project, data, path);
+        ret = loadMscz(*project, data, path, style);
     } else if (format == "musicxml" || format == "xml" || format == "mxl") {
-        ret = importMusicXml(*project, format, data, path);
+        ret = importMusicXml(*project, format, data, path, style);
     } else {
         ret = make_ret(Err::FileUnknownType, path);
     }
@@ -189,7 +206,7 @@ RetVal<ConverterScore*> HeadlessConverter::load(const std::string& format, const
     return RetVal<ConverterScore*>::make_ok(new ConverterScore { project });
 }
 
-Ret HeadlessConverter::loadMscz(EngravingProject& project, const ByteArray& data, const String& path)
+Ret HeadlessConverter::loadMscz(EngravingProject& project, const ByteArray& data, const String& path, const ByteArray& style)
 {
     // As NotationProject::doLoad
 
@@ -230,6 +247,8 @@ Ret HeadlessConverter::loadMscz(EngravingProject& project, const ByteArray& data
         return ret;
     }
 
+    loadStyle(masterScore, style);
+
     compat::EngravingCompat::doPreLayoutCompatIfNeeded(masterScore);
 
     masterScore->updateCapo(/* ignoreNotationUpdate */ true);
@@ -246,7 +265,8 @@ Ret HeadlessConverter::loadMscz(EngravingProject& project, const ByteArray& data
     return make_ok();
 }
 
-Ret HeadlessConverter::importMusicXml(EngravingProject& project, const std::string& format, const ByteArray& data, const String& path)
+Ret HeadlessConverter::importMusicXml(EngravingProject& project, const std::string& format, const ByteArray& data, const String& path,
+                                 const ByteArray& style)
 {
     // The MusicXML importer reads from a path; on wasm, the file system is in memory (MemFileSystem)
     auto fileSystem = modularity::globalIoc()->resolve<io::IFileSystem>("headlessconverter");
@@ -261,6 +281,8 @@ Ret HeadlessConverter::importMusicXml(EngravingProject& project, const std::stri
     // As NotationProject::doImport
     ScoreLoad sl;
     MasterScore* score = project.masterScore();
+
+    loadStyle(score, style);
 
     score->checkChordList();
 
@@ -364,6 +386,73 @@ RetVal<ByteArray> HeadlessConverter::exportSvg(ConverterScore* score, size_t pag
     };
 
     Ret ret = writer.writeScore(score->project->masterScore(), buffer, options);
+    if (!ret) {
+        return RetVal<ByteArray>::make_ret(ret);
+    }
+
+    return RetVal<ByteArray>::make_ok(data);
+}
+
+RetVal<ByteArray> HeadlessConverter::exportPng(ConverterScore* score, size_t pageIndex, float dpi)
+{
+    // As ConverterController::convertPage with the PNG writer; dpi as ConsoleApp does for -r
+
+    if (pageIndex >= pageCount(score)) {
+        return RetVal<ByteArray>::make_ret(Ret::Code::UnknownError, "page index out of range");
+    }
+
+    auto config = modularity::globalIoc()->resolve<mu::iex::imagesexport::IImagesExportConfiguration>("headlessconverter");
+    if (dpi > 0) {
+        config->setExportPngDpiResolutionOverride(dpi);
+    }
+    DEFER {
+        config->setExportPngDpiResolutionOverride(std::nullopt);
+    };
+
+    ByteArray data;
+    io::Buffer buffer(&data);
+    buffer.open(io::IODevice::WriteOnly);
+
+    mu::iex::imagesexport::PngWriter writer(modularity::globalCtx());
+    const mu::project::INotationWriter::Options options {
+        { mu::project::INotationWriter::OptionKey::PAGE_NUMBER, Val(static_cast<int>(pageIndex)) },
+    };
+
+    Ret ret = writer.writeScore(score->project->masterScore(), buffer, options);
+    if (!ret) {
+        return RetVal<ByteArray>::make_ret(ret);
+    }
+
+    return RetVal<ByteArray>::make_ok(data);
+}
+
+RetVal<ByteArray> HeadlessConverter::exportMusicXml(ConverterScore* score)
+{
+    // As MusicXmlWriter::write
+
+    ByteArray data;
+    io::Buffer buffer(&data);
+    buffer.open(io::IODevice::WriteOnly);
+
+    if (!mu::iex::musicxml::saveXml(score->project->masterScore(), &buffer)) {
+        return RetVal<ByteArray>::make_ret(Ret::Code::InternalError, "failed to write MusicXML");
+    }
+
+    return RetVal<ByteArray>::make_ok(data);
+}
+
+RetVal<ByteArray> HeadlessConverter::exportPositions(ConverterScore* score, bool segments)
+{
+    // As the "mpos" and "spos" writers of the notation module
+
+    ByteArray data;
+    io::Buffer buffer(&data);
+    buffer.open(io::IODevice::WriteOnly);
+
+    using ElementType = mu::notation::PositionsWriter::ElementType;
+    mu::notation::PositionsWriter writer(segments ? ElementType::SEGMENT : ElementType::MEASURE, modularity::globalCtx());
+
+    Ret ret = writer.writeScore(score->project->masterScore(), buffer);
     if (!ret) {
         return RetVal<ByteArray>::make_ret(ret);
     }

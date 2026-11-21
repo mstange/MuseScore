@@ -57,7 +57,9 @@ public:
 
     //! format is the file suffix: "mscz", "musicxml", "xml" or "mxl".
     //! name is the file name without suffix; it becomes the score name (e.g. the SVG title).
-    muse::RetVal<ConverterScore*> load(const std::string& format, const muse::ByteArray& data, const muse::String& name);
+    //! style: the contents of a .mss file to apply (as `mscore -S`), or empty.
+    muse::RetVal<ConverterScore*> load(const std::string& format, const muse::ByteArray& data, const muse::String& name,
+                                       const muse::ByteArray& style = muse::ByteArray());
     void destroy(ConverterScore* score);
 
     size_t pageCount(const ConverterScore* score) const;
@@ -65,11 +67,17 @@ public:
     muse::RetVal<muse::ByteArray> saveMscz(ConverterScore* score);
     muse::RetVal<muse::ByteArray> exportMidi(ConverterScore* score);
     muse::RetVal<muse::ByteArray> exportSvg(ConverterScore* score, size_t pageIndex);
+    //! dpi <= 0: the default resolution (as `mscore -r`)
+    muse::RetVal<muse::ByteArray> exportPng(ConverterScore* score, size_t pageIndex, float dpi);
+    muse::RetVal<muse::ByteArray> exportMusicXml(ConverterScore* score);
+    //! The .mpos (measures) or .spos (segments) file
+    muse::RetVal<muse::ByteArray> exportPositions(ConverterScore* score, bool segments);
 
 private:
-    muse::Ret loadMscz(engraving::EngravingProject& project, const muse::ByteArray& data, const muse::String& path);
+    muse::Ret loadMscz(engraving::EngravingProject& project, const muse::ByteArray& data, const muse::String& path,
+                       const muse::ByteArray& style);
     muse::Ret importMusicXml(engraving::EngravingProject& project, const std::string& format, const muse::ByteArray& data,
-                             const muse::String& path);
+                             const muse::String& path, const muse::ByteArray& style);
 
     bool m_inited = false;
     std::vector<std::unique_ptr<muse::modularity::IModuleSetup> > m_modules;

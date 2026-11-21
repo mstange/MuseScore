@@ -101,12 +101,15 @@ mshc_result* mshc_init()
     });
 }
 
-//! format: "mscz", "musicxml", "xml" or "mxl"; name: file name without suffix (may be empty)
+//! format: "mscz", "musicxml", "xml" or "mxl"; name: file name without suffix (may be empty);
+//! style: contents of a .mss file to apply (styleSize 0: none)
 EMSCRIPTEN_KEEPALIVE
-mshc_result* mshc_load(const char* format, const uint8_t* data, uint32_t size, const char* name)
+mshc_result* mshc_load(const char* format, const uint8_t* data, uint32_t size, const char* name, const uint8_t* style,
+                       uint32_t styleSize)
 {
     return guarded([&] {
-        RetVal<ConverterScore*> rv = HeadlessConverter::instance()->load(format, ByteArray(data, size), String::fromUtf8(name));
+        RetVal<ConverterScore*> rv = HeadlessConverter::instance()->load(format, ByteArray(data, size), String::fromUtf8(name),
+                                                                    styleSize ? ByteArray(style, styleSize) : ByteArray());
         return makeResult(rv.ret, ByteArray(), rv.val);
     });
 }
@@ -145,6 +148,32 @@ mshc_result* mshc_save_svg(ConverterScore* score, uint32_t pageIndex)
 {
     return guarded([&] {
         return makeResult(HeadlessConverter::instance()->exportSvg(score, pageIndex));
+    });
+}
+
+//! pageIndex is 0-based; dpi <= 0: the default resolution
+EMSCRIPTEN_KEEPALIVE
+mshc_result* mshc_save_png(ConverterScore* score, uint32_t pageIndex, float dpi)
+{
+    return guarded([&] {
+        return makeResult(HeadlessConverter::instance()->exportPng(score, pageIndex, dpi));
+    });
+}
+
+EMSCRIPTEN_KEEPALIVE
+mshc_result* mshc_save_musicxml(ConverterScore* score)
+{
+    return guarded([&] {
+        return makeResult(HeadlessConverter::instance()->exportMusicXml(score));
+    });
+}
+
+//! segments: 0 for the measures' positions (.mpos), 1 for the segments' (.spos)
+EMSCRIPTEN_KEEPALIVE
+mshc_result* mshc_save_positions(ConverterScore* score, int32_t segments)
+{
+    return guarded([&] {
+        return makeResult(HeadlessConverter::instance()->exportPositions(score, segments != 0));
     });
 }
 
