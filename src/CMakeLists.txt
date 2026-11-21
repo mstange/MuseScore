@@ -21,6 +21,14 @@
 # Framework, should be first to work pch
 add_subdirectory(framework)
 
+if (MUE_CONFIGURATION_IS_HEADLESSCONVERTER)
+    # Headless converter: no app, no GUI modules
+    add_subdirectory(engraving)
+    add_subdirectory(importexport)
+    add_subdirectory(web/headlessconverter)
+    return()
+endif()
+
 # Modules must be listed in dependency order
 if (MUE_BUILD_BRAILLE_MODULE)
     add_subdirectory(braille)
