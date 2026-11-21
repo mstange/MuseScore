@@ -102,13 +102,15 @@ if(CC_IS_EMCC)
 
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${MU_ROOT}/build.artifacts)
 
-    set(EMCC_COMPILE_FLAGS "-s USE_ZLIB=1 -O2")
+    # -fexceptions: C++ exceptions are caught (emscripten's default only throws them,
+    # out of the module, and skips every catch block); also at link (EMCC_LINKER_FLAGS).
+    set(EMCC_COMPILE_FLAGS "-s USE_ZLIB=1 -O2 -fexceptions")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${EMCC_COMPILE_FLAGS}")
 
     if (BUILD_IS_DEBUG)
-        set(EMCC_LINKER_FLAGS -O0)
+        set(EMCC_LINKER_FLAGS -O0 -fexceptions)
     else()
-        set(EMCC_LINKER_FLAGS -Os)
+        set(EMCC_LINKER_FLAGS -Os -fexceptions)
     endif()
 
 
