@@ -71,6 +71,11 @@ else()
 
     target_compile_definitions(iex_musicxml PRIVATE MUSICXML_NO_VALIDATION) # TODO
 
+    # Headless builds have no IInteractive to ask whether to continue after import errors
+    if (MUSICXML_NO_INTERACTIVE)
+        target_compile_definitions(iex_musicxml PRIVATE MUSICXML_NO_INTERACTIVE)
+    endif()
+
     qt_add_resources(iex_musicxml iexmusicxml_resources
         PREFIX
             /

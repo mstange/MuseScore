@@ -239,9 +239,13 @@ else()
         target_sources(muse_global PRIVATE
             io/internal/memfilesystem.cpp
             io/internal/memfilesystem.h
-            internal/platform/web/webinteractive.cpp
-            internal/platform/web/webinteractive.h
         )
+        if (MUSE_MODULE_UI)
+            target_sources(muse_global PRIVATE
+                internal/platform/web/webinteractive.cpp
+                internal/platform/web/webinteractive.h
+            )
+        endif()
     else()
         target_sources(muse_global PRIVATE
             io/internal/filesystem.cpp

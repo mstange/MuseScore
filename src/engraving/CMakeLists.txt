@@ -332,7 +332,6 @@ endif()
 if (ENGRAVING_NO_INTERNAL)
     target_compile_definitions(engraving PUBLIC ENGRAVING_NO_INTERNAL ENGRAVING_NO_INTERACTIVE ENGRAVING_NO_API)
 else()
-    include(${CMAKE_CURRENT_LIST_DIR}/api/v1/api_v1.cmake)
     target_sources(engraving PRIVATE
         internal/engravingconfiguration.cpp
         internal/engravingconfiguration.h
@@ -342,8 +341,20 @@ else()
         internal/engravingfontsprovider.h
         internal/engravingfont.cpp
         internal/engravingfont.h
-        ${API_V1_SRC}
     )
+
+    # The plugin API and interactive message boxes can also be left out
+    # separately, e.g. for headless builds
+    if (ENGRAVING_NO_API)
+        target_compile_definitions(engraving PUBLIC ENGRAVING_NO_API)
+    else()
+        include(${CMAKE_CURRENT_LIST_DIR}/api/v1/api_v1.cmake)
+        target_sources(engraving PRIVATE ${API_V1_SRC})
+    endif()
+
+    if (ENGRAVING_NO_INTERACTIVE)
+        target_compile_definitions(engraving PUBLIC ENGRAVING_NO_INTERACTIVE)
+    endif()
 endif()
 
 set_source_files_properties(
