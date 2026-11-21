@@ -112,8 +112,11 @@ Ret PositionsWriter::write(INotationPtr notation, io::IODevice& destinationDevic
         return make_ret(Ret::Code::UnknownError);
     }
 
-    mu::engraving::Score* score = notation->elements()->msScore();
+    return writeScore(notation->elements()->msScore(), destinationDevice);
+}
 
+Ret PositionsWriter::writeScore(mu::engraving::Score* score, io::IODevice& destinationDevice)
+{
     IF_ASSERT_FAILED(score) {
         return make_ret(Ret::Code::UnknownError);
     }

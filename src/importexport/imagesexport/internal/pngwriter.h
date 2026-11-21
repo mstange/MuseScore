@@ -27,6 +27,7 @@
 
 #include "../iimagesexportconfiguration.h"
 #include "modularity/ioc.h"
+#include "engraving/rendering/iscorerenderer.h"
 
 class QImage;
 
@@ -34,6 +35,7 @@ namespace mu::iex::imagesexport {
 class PngWriter : public AbstractImageWriter
 {
     muse::GlobalInject<IImagesExportConfiguration> configuration;
+    muse::ContextInject<engraving::rendering::IScoreRenderer> scoreRenderer = { this };
 
 public:
     PngWriter(const muse::modularity::ContextPtr& iocCtx)
@@ -41,6 +43,9 @@ public:
 
     std::vector<project::INotationWriter::UnitType> supportedUnitTypes() const override;
     muse::Ret write(notation::INotationPtr notation, muse::io::IODevice& dstDevice, const Options& options = Options()) override;
+
+    //! For callers that have a Score but no notation module
+    muse::Ret writeScore(engraving::Score* score, muse::io::IODevice& dstDevice, const Options& options = Options());
 
 private:
     void convertImageToGrayscale(QImage& image);

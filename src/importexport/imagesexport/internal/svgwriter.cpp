@@ -57,7 +57,11 @@ Ret SvgWriter::write(INotationPtr notation, io::IODevice& destinationDevice, con
         return make_ret(Ret::Code::UnknownError);
     }
 
-    mu::engraving::Score* score = notation->elements()->msScore();
+    return writeScore(notation->elements()->msScore(), destinationDevice, options);
+}
+
+Ret SvgWriter::writeScore(mu::engraving::Score* score, io::IODevice& destinationDevice, const Options& options)
+{
     IF_ASSERT_FAILED(score) {
         return make_ret(Ret::Code::UnknownError);
     }

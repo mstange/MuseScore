@@ -45,16 +45,29 @@ Ret PngWriter::write(INotationPtr notation, io::IODevice& destinationDevice, con
         return make_ret(Ret::Code::UnknownError);
     }
 
+    return writeScore(notation->elements()->msScore(), destinationDevice, options);
+}
+
+Ret PngWriter::writeScore(mu::engraving::Score* score, io::IODevice& destinationDevice, const Options& options)
+{
+    IF_ASSERT_FAILED(score) {
+        return make_ret(Ret::Code::UnknownError);
+    }
+
     const float CANVAS_DPI = configuration()->exportPngDpiResolution();
 
-    INotationPainting::Options opt;
+    // As NotationPainting::paintPng
+    engraving::rendering::IScoreRenderer::ScorePaintOptions opt;
     opt.fromPage = muse::value(options, OptionKey::PAGE_NUMBER, Val(0)).toInt();
     opt.toPage = opt.fromPage;
     opt.trimMarginPixelSize = configuration()->trimMarginPixelSize();
     opt.deviceDpi = CANVAS_DPI;
     opt.printPageBackground = false; // Printed by us using image.fill
+    opt.isSetViewport = true;
+    opt.isMultiPage = false;
+    opt.isPrinting = true;
 
-    const SizeF pageSizeInch = notation->painting()->pageSizeInch(opt);
+    const SizeF pageSizeInch = scoreRenderer()->pageSizeInch(score, opt);
 
     int width = std::lrint(pageSizeInch.width() * CANVAS_DPI);
     int height = std::lrint(pageSizeInch.height() * CANVAS_DPI);
@@ -69,7 +82,7 @@ Ret PngWriter::write(INotationPtr notation, io::IODevice& destinationDevice, con
 
     muse::draw::Painter painter(&image, "pngwriter");
 
-    notation->painting()->paintPng(&painter, opt);
+    scoreRenderer()->paintScore(&painter, score, opt);
 
     if (configuration()->exportPngWithGrayscale()) {
         convertImageToGrayscale(image);

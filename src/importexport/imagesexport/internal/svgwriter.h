@@ -42,6 +42,9 @@ public:
     std::vector<project::INotationWriter::UnitType> supportedUnitTypes() const override;
     muse::Ret write(notation::INotationPtr notation, muse::io::IODevice& dstDevice, const Options& options = Options()) override;
 
+    //! For callers that have a Score but no notation module
+    muse::Ret writeScore(engraving::Score* score, muse::io::IODevice& dstDevice, const Options& options = Options());
+
 private:
     using BeatsColors = QHash<int /* beatIndex */, QColor>;
 

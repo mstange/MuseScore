@@ -54,6 +54,9 @@ public:
     muse::Ret write(notation::INotationPtr notation, muse::io::IODevice& device, const Options& options = Options()) override;
     muse::Ret writeList(const INotationPtrList& notations, muse::io::IODevice& device, const Options& options = Options()) override;
 
+    //! For callers that have a Score but no notation module
+    muse::Ret writeScore(engraving::Score* score, muse::io::IODevice& device);
+
 private:
     qreal pngDpiResolution() const;
     QHash<void*, int> elementIds(const mu::engraving::Score* score) const;
