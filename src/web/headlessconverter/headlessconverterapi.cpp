@@ -142,21 +142,21 @@ mshc_result* mshc_save_midi(ConverterScore* score)
     });
 }
 
-//! pageIndex is 0-based
+//! pageIndex is 0-based; trimMargin >= 0: crop to the content plus that margin in pixels
 EMSCRIPTEN_KEEPALIVE
-mshc_result* mshc_save_svg(ConverterScore* score, uint32_t pageIndex)
+mshc_result* mshc_save_svg(ConverterScore* score, uint32_t pageIndex, int32_t trimMargin)
 {
     return guarded([&] {
-        return makeResult(HeadlessConverter::instance()->exportSvg(score, pageIndex));
+        return makeResult(HeadlessConverter::instance()->exportSvg(score, pageIndex, trimMargin));
     });
 }
 
-//! pageIndex is 0-based; dpi <= 0: the default resolution
+//! pageIndex is 0-based; dpi <= 0: the default resolution; trimMargin as for mshc_save_svg
 EMSCRIPTEN_KEEPALIVE
-mshc_result* mshc_save_png(ConverterScore* score, uint32_t pageIndex, float dpi)
+mshc_result* mshc_save_png(ConverterScore* score, uint32_t pageIndex, float dpi, int32_t trimMargin)
 {
     return guarded([&] {
-        return makeResult(HeadlessConverter::instance()->exportPng(score, pageIndex, dpi));
+        return makeResult(HeadlessConverter::instance()->exportPng(score, pageIndex, dpi, trimMargin));
     });
 }
 

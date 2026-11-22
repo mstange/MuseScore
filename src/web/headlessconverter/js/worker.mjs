@@ -105,8 +105,8 @@ function exportOne(m, score, format, page, options) {
     case "musicxml": return m._mshc_save_musicxml(score);
     case "mpos": return m._mshc_save_positions(score, 0);
     case "spos": return m._mshc_save_positions(score, 1);
-    case "svg": return m._mshc_save_svg(score, page);
-    case "png": return m._mshc_save_png(score, page, options.dpi ?? 0);
+    case "svg": return m._mshc_save_svg(score, page, options.trim ?? -1);
+    case "png": return m._mshc_save_png(score, page, options.dpi ?? 0, options.trim ?? -1);
     }
     throw new ConversionError(-1, `unknown output format "${format}"`);
 }

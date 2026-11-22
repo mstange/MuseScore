@@ -368,13 +368,19 @@ RetVal<ByteArray> HeadlessConverter::exportMidi(ConverterScore* score)
     return RetVal<ByteArray>::make_ok(ByteArray::fromQByteArray(qdata));
 }
 
-RetVal<ByteArray> HeadlessConverter::exportSvg(ConverterScore* score, size_t pageIndex)
+RetVal<ByteArray> HeadlessConverter::exportSvg(ConverterScore* score, size_t pageIndex, int trimMargin)
 {
-    // As ConverterController::convertPage with the SVG writer
+    // As ConverterController::convertPage with the SVG writer; trimMargin as ConsoleApp does for -T
 
     if (pageIndex >= pageCount(score)) {
         return RetVal<ByteArray>::make_ret(Ret::Code::UnknownError, "page index out of range");
     }
+
+    auto config = modularity::globalIoc()->resolve<mu::iex::imagesexport::IImagesExportConfiguration>("headlessconverter");
+    config->setTrimMarginPixelSize(trimMargin >= 0 ? std::optional<int>(trimMargin) : std::nullopt);
+    DEFER {
+        config->setTrimMarginPixelSize(std::nullopt);
+    };
 
     ByteArray data;
     io::Buffer buffer(&data);
@@ -393,9 +399,10 @@ RetVal<ByteArray> HeadlessConverter::exportSvg(ConverterScore* score, size_t pag
     return RetVal<ByteArray>::make_ok(data);
 }
 
-RetVal<ByteArray> HeadlessConverter::exportPng(ConverterScore* score, size_t pageIndex, float dpi)
+RetVal<ByteArray> HeadlessConverter::exportPng(ConverterScore* score, size_t pageIndex, float dpi, int trimMargin)
 {
-    // As ConverterController::convertPage with the PNG writer; dpi as ConsoleApp does for -r
+    // As ConverterController::convertPage with the PNG writer; dpi and trimMargin as ConsoleApp does
+    // for -r and -T
 
     if (pageIndex >= pageCount(score)) {
         return RetVal<ByteArray>::make_ret(Ret::Code::UnknownError, "page index out of range");
@@ -405,8 +412,10 @@ RetVal<ByteArray> HeadlessConverter::exportPng(ConverterScore* score, size_t pag
     if (dpi > 0) {
         config->setExportPngDpiResolutionOverride(dpi);
     }
+    config->setTrimMarginPixelSize(trimMargin >= 0 ? std::optional<int>(trimMargin) : std::nullopt);
     DEFER {
         config->setExportPngDpiResolutionOverride(std::nullopt);
+        config->setTrimMarginPixelSize(std::nullopt);
     };
 
     ByteArray data;

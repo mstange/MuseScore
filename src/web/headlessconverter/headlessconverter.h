@@ -66,9 +66,11 @@ public:
 
     muse::RetVal<muse::ByteArray> saveMscz(ConverterScore* score);
     muse::RetVal<muse::ByteArray> exportMidi(ConverterScore* score);
-    muse::RetVal<muse::ByteArray> exportSvg(ConverterScore* score, size_t pageIndex);
-    //! dpi <= 0: the default resolution (as `mscore -r`)
-    muse::RetVal<muse::ByteArray> exportPng(ConverterScore* score, size_t pageIndex, float dpi);
+    //! trimMargin >= 0: the page cropped to its content, plus that margin in pixels (as `mscore -T`);
+    //! < 0: the whole page
+    muse::RetVal<muse::ByteArray> exportSvg(ConverterScore* score, size_t pageIndex, int trimMargin);
+    //! dpi <= 0: the default resolution (as `mscore -r`); trimMargin as for exportSvg
+    muse::RetVal<muse::ByteArray> exportPng(ConverterScore* score, size_t pageIndex, float dpi, int trimMargin);
     muse::RetVal<muse::ByteArray> exportMusicXml(ConverterScore* score);
     //! The .mpos (measures) or .spos (segments) file
     muse::RetVal<muse::ByteArray> exportPositions(ConverterScore* score, bool segments);

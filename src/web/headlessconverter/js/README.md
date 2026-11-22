@@ -106,13 +106,15 @@ loading the module again each time.
   },
   outputs: [          // what to produce, in this order
     { format },       // "mscz", "mid", "musicxml", "mpos" or "spos"
-    { format: "svg", pages },
-    { format: "png", pages, dpi },
+    { format: "svg", pages, trim },
+    { format: "png", pages, dpi, trim },
   ],
 }
 ```
 
 - `pages`: 0-based page indexes. If you leave it out, you get all pages.
+- `trim`: crops each page to its content, plus this margin in pixels, as
+  `mscore -T` does. If you leave it out, you get the whole page.
 - `dpi`: the PNG resolution, as `mscore -r` sets it. If you leave it out,
   MuseScore's default resolution is used.
 
