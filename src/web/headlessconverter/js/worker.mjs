@@ -136,7 +136,7 @@ async function handle(request) {
         m = await getModule();
         const result = convert(m, request);
         const transfer = result.outputs.flat().map(bytes => bytes.buffer);
-        post({ type: "result", id, ...result }, transfer);
+        post({ type: "result", id, ...result, memoryBytes: m.HEAPU8.buffer.byteLength }, transfer);
     } catch (e) {
         if (e instanceof ConversionError) {
             post({ type: "error", id, code: e.code, message: e.message });

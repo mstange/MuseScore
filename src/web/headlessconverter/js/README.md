@@ -32,7 +32,8 @@ The result is one WebAssembly module that's wrapped in a worker script.
   conversion: a file goes in, files come out.
 - It's big. The `.wasm` file is about 38 MB.
 - WebAssembly memory grows but never shrinks. If a worker converts a lot of
-  large scores, its memory stays at the size the largest one needed.
+  large scores, its memory stays at the size the largest one needed (see
+  `memoryBytes` below).
 
 ## License and source
 
@@ -123,13 +124,19 @@ loading the module again each time.
 On success:
 
 ```js
-{ type: "result", id, pageCount, outputs }
+{ type: "result", id, pageCount, outputs, memoryBytes }
 ```
 
 `outputs[i]` is the result of the request's `outputs[i]`: a `Uint8Array`, or
 for `svg` and `png` an array with one `Uint8Array` per requested page. The
 buffers are transferred, not copied. Text formats such as SVG and MusicXML
 are UTF-8; decode them with `TextDecoder` if you need a string.
+
+`memoryBytes` is how much WebAssembly memory the module has after the
+conversion. The worker reports it because a host can't measure it any other
+way (in a browser, `performance.measureUserAgentSpecificMemory()` doesn't see
+it either). If you keep a worker around, you can use this number to decide
+when to replace it with a fresh one.
 
 On failure:
 
