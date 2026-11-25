@@ -337,6 +337,11 @@ public:
         d_ptr = new SvgPaintEnginePrivate;
     }
 
+    ~SvgPaintEngine() override
+    {
+        delete d_ptr;
+    }
+
     bool begin(QPaintDevice* device);
     bool end();
 
