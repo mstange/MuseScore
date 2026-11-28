@@ -35,12 +35,19 @@ The result is one WebAssembly module that's wrapped in a worker script.
   large scores, its memory stays at the size the largest one needed (see
   `memoryBytes` below).
 
+## Version numbers
+
+The package version is the MuseScore Studio release it's built from: 4.7.7 is
+MuseScore Studio 4.7.7 plus the converter patches.
+
 ## License and source
 
 The package is GPL-3.0-only (see `LICENSE.txt`). It's built from MuseScore
 Studio's source, configured with `-DMUSESCORE_BUILD_CONFIGURATION=headless-converter`
-(the converter code is in `src/web/headlessconverter`). Its corresponding source is
-the MuseScore source tree it was built from.
+(the converter code is in `src/web/headlessconverter`), and it statically links Qt
+6.10.2 and HarfBuzz 12.3.0. The complete corresponding source (the MuseScore
+tree plus the Qt and HarfBuzz sources) and build instructions are at
+https://github.com/mstange/MuseScore/releases/tag/headless-converter-v4.7.7
 
 If you bundle this package into something you distribute, such as a web app,
 the GPL applies to that distribution too. That includes making the
